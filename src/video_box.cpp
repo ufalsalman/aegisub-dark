@@ -36,6 +36,7 @@
 #include "include/aegisub/context.h"
 #include "include/aegisub/toolbar.h"
 #include "options.h"
+#include "subtitle_theme.h"
 #include "project.h"
 #include "selection_controller.h"
 #include "video_controller.h"
@@ -97,6 +98,7 @@ VideoBox::VideoBox(wxWindow *parent, bool isDetached, agi::Context *context)
 	SetSizer(VideoSizer);
 
 	UpdateTimeBoxes();
+	subtitle_theme::OnChange(this, [this] { UpdateTimeBoxes(); });
 
 	connections = agi::signal::make_vector({
 		context->ass->AddCommitListener(&VideoBox::UpdateTimeBoxes, this),
@@ -118,8 +120,9 @@ void VideoBox::UpdateTimeBoxes() {
 	VideoPosition->SetValue(fmt_wx("%s - %d", agi::Time(time).GetAssFormatted(true), frame));
 	if (boost::binary_search(context->project->Keyframes(), frame)) {
 		// Set the background color to indicate this is a keyframe
-		VideoPosition->SetBackgroundColour(to_wx(OPT_GET("Colour/Subtitle Grid/Background/Selection")->GetColor()));
-		VideoPosition->SetForegroundColour(to_wx(OPT_GET("Colour/Subtitle Grid/Selection")->GetColor()));
+		auto background = subtitle_theme::Selection();
+		VideoPosition->SetBackgroundColour(background);
+		VideoPosition->SetForegroundColour(subtitle_theme::SelectionText(background));
 	}
 	else {
 		VideoPosition->SetBackgroundColour(wxNullColour);

@@ -34,6 +34,7 @@
 #include "compat.h"
 #include "format.h"
 #include "options.h"
+#include "subtitle_theme.h"
 #include "include/aegisub/context.h"
 #include "include/aegisub/spellchecker.h"
 #include "selection_controller.h"
@@ -154,6 +155,7 @@ SubsTextEditCtrl::SubsTextEditCtrl(wxWindow* parent, wxSize wsize, long style, a
 	Subscribe("Karaoke Variable");
 
 	BindConnection(OPT_SUB("Colour/Subtitle/Background", &SubsTextEditCtrl::SetStyles, this));
+	subtitle_theme::OnChange(this, [this] { SetStyles(); });
 	BindConnection(OPT_SUB("Subtitle/Highlight/Syntax", &SubsTextEditCtrl::UpdateStyle, this));
 	BindConnection(OPT_SUB("App/Call Tips", &SubsTextEditCtrl::UpdateCallTip, this));
 
@@ -227,12 +229,18 @@ void SubsTextEditCtrl::OnKeyDown(wxKeyEvent &event) {
 void SubsTextEditCtrl::SetSyntaxStyle(int id, wxFont &font, std::string const& name, wxColor const& default_background) {
 	StyleSetFont(id, font);
 	StyleSetBold(id, OPT_GET("Colour/Subtitle/Syntax/Bold/" + name)->GetBool());
-	StyleSetForeground(id, to_wx(OPT_GET("Colour/Subtitle/Syntax/" + name)->GetColor()));
+	auto foreground = OPT_GET("Colour/Subtitle/Syntax/" + name);
+	auto fg = to_wx(foreground->GetColor());
 	const agi::OptionValue *background = OPT_GET("Colour/Subtitle/Syntax/Background/" + name);
+	auto bg = default_background;
 	if (background->GetType() == agi::OptionType::Color)
-		StyleSetBackground(id, to_wx(background->GetColor()));
-	else
-		StyleSetBackground(id, default_background);
+		bg = name == "Error" ? subtitle_theme::ErrorBackground() : to_wx(background->GetColor());
+	if (subtitle_theme::Dark() && foreground->IsDefault()) {
+		if (name == "Normal") fg = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+		fg = subtitle_theme::Readable(fg, bg);
+	}
+	StyleSetForeground(id, fg);
+	StyleSetBackground(id, bg);
 }
 
 void SubsTextEditCtrl::SetStyles() {
@@ -242,7 +250,7 @@ void SubsTextEditCtrl::SetStyles() {
 	if (!fontname.empty()) font.SetFaceName(fontname);
 	font.SetPointSize(OPT_GET("Subtitle/Edit Box/Font Size")->GetInt());
 
-	auto default_background = to_wx(OPT_GET("Colour/Subtitle/Background")->GetColor());
+	auto default_background = subtitle_theme::Colour("Colour/Subtitle/Background", wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
 
 	namespace ss = agi::ass::SyntaxStyle;
 	SetSyntaxStyle(ss::NORMAL, font, "Normal", default_background);
@@ -265,6 +273,15 @@ void SubsTextEditCtrl::SetStyles() {
 
 	SetCaretForeground(StyleGetForeground(ss::NORMAL));
 	StyleSetBackground(wxSTC_STYLE_DEFAULT, default_background);
+#ifdef __WXGTK__
+	StyleSetForeground(wxSTC_STYLE_DEFAULT, StyleGetForeground(ss::NORMAL));
+	auto selection = wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT);
+	SetSelBackground(true, selection);
+	SetSelForeground(true, subtitle_theme::Readable(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT), selection));
+	CallTipSetBackground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+	CallTipSetForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
+	CallTipSetForegroundHighlight(subtitle_theme::Readable(selection, wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW)));
+#endif
 
 	// Misspelling indicator
 	IndicatorSetStyle(0,wxSTC_INDIC_SQUIGGLE);

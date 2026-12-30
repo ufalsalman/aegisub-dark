@@ -39,6 +39,7 @@
 #include "compat.h"
 #include "grid_column.h"
 #include "options.h"
+#include "subtitle_theme.h"
 #include "project.h"
 #include "utils.h"
 #include "selection_controller.h"
@@ -52,6 +53,7 @@
 #include <wx/dcbuffer.h>
 #include <wx/menu.h>
 #include <wx/scrolbar.h>
+#include <wx/settings.h>
 #include <wx/sizer.h>
 
 // Check menu.h for id range allocation before editing this enum
@@ -114,6 +116,7 @@ BaseGrid::BaseGrid(wxWindow* parent, agi::Context *context)
 	});
 
 	Bind(wxEVT_CONTEXT_MENU, &BaseGrid::OnContextMenu, this);
+	subtitle_theme::OnChange(this, [this] { UpdateStyle(); });
 }
 
 BaseGrid::~BaseGrid() { }
@@ -184,14 +187,21 @@ void BaseGrid::UpdateStyle() {
 	// Set line height
 	lineHeight = dc.GetCharHeight() + 4;
 
-	// Set row brushes
-	row_colors.Default.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Background/Background")->GetColor()));
-	row_colors.Header.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Header")->GetColor()));
-	row_colors.Selection.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Background/Selection")->GetColor()));
-	row_colors.Comment.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Background/Comment")->GetColor()));
-	row_colors.Visible.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Background/Inframe")->GetColor()));
-	row_colors.SelectedComment.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Background/Selected Comment")->GetColor()));
-	row_colors.LeftCol.SetColour(to_wx(OPT_GET("Colour/Subtitle Grid/Left Column")->GetColor()));
+	using namespace subtitle_theme;
+	auto base = Colour("Colour/Subtitle Grid/Background/Background", wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+	auto panel = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNFACE);
+	auto selection = subtitle_theme::Selection();
+	row_colors.Text = Colour("Colour/Subtitle Grid/Standard", Readable(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT), base));
+	row_colors.SelectedText = SelectionText(selection);
+	row_colors.Collision = Colour("Colour/Subtitle Grid/Collision", Readable(*wxRED, base));
+	row_colors.Lines = Colour("Colour/Subtitle Grid/Lines", Mix(base, row_colors.Text, 0.24));
+	row_colors.Default = wxBrush(base);
+	row_colors.Header = wxBrush(Colour("Colour/Subtitle Grid/Header", panel));
+	row_colors.Selection = wxBrush(selection);
+	row_colors.Comment = wxBrush(Colour("Colour/Subtitle Grid/Background/Comment", Mix(base, row_colors.Text, 0.12)));
+	row_colors.Visible = wxBrush(Colour("Colour/Subtitle Grid/Background/Inframe", Mix(base, selection, 0.28)));
+	row_colors.SelectedComment = wxBrush(Colour("Colour/Subtitle Grid/Background/Selected Comment", Mix(selection, base, 0.18)));
+	row_colors.LeftCol = wxBrush(Colour("Colour/Subtitle Grid/Left Column", panel));
 
 	if (width_helper)
 		width_helper->ClearCache();
@@ -308,13 +318,8 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 	dc.SetBrush(row_colors.LeftCol);
 	dc.DrawRectangle(0, lineHeight, columns[0]->Width(), h-lineHeight);
 
-	// Row colors
-	wxColour text_standard(to_wx(OPT_GET("Colour/Subtitle Grid/Standard")->GetColor()));
-	wxColour text_selection(to_wx(OPT_GET("Colour/Subtitle Grid/Selection")->GetColor()));
-	wxColour text_collision(to_wx(OPT_GET("Colour/Subtitle Grid/Collision")->GetColor()));
-
 	// First grid row
-	wxPen grid_pen(to_wx(OPT_GET("Colour/Subtitle Grid/Lines")->GetColor()));
+	wxPen grid_pen(row_colors.Lines);
 	dc.SetPen(grid_pen);
 	dc.DrawLine(0, 0, w, 0);
 	dc.SetPen(*wxTRANSPARENT_PEN);
@@ -331,7 +336,7 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 
 	// Paint header
 	{
-		dc.SetTextForeground(text_standard);
+		dc.SetTextForeground(row_colors.Text);
 		dc.SetBrush(row_colors.Header);
 		dc.DrawRectangle(0, 0, w, lineHeight);
 
@@ -354,6 +359,7 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 	const auto active_line = context->selectionController->GetActiveLine();
 	auto const& selection = context->selectionController->GetSelectedSet();
 	visible_rows.clear();
+	const bool dark = subtitle_theme::Dark();
 
 	for (int i : agi::util::range(nDraw)) {
 		wxBrush color = row_colors.Default;
@@ -380,17 +386,20 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 			dc.DrawRectangle(grid_x, (i + 1) * lineHeight + 1, w, lineHeight);
 		}
 
-		if (active_line != curDiag && curDiag->CollidesWith(active_line))
-			dc.SetTextForeground(text_collision);
-		else if (inSel)
-			dc.SetTextForeground(text_selection);
-		else
-			dc.SetTextForeground(text_standard);
+		auto text = inSel ? row_colors.SelectedText : row_colors.Text;
+		if (active_line != curDiag && curDiag->CollidesWith(active_line)) {
+			text = row_colors.Collision;
+			if (dark && color != row_colors.Default && OPT_GET("Colour/Subtitle Grid/Collision")->IsDefault())
+				text = subtitle_theme::Readable(text, color.GetColour());
+		}
+		// Selection only covers the columns to the right of the row number.
+		dc.SetTextForeground(inSel && dark ? row_colors.Text : text);
 
 		// Draw text
 		int x = 0;
 		int y = (i + 1) * lineHeight;
 		for (size_t j : agi::util::range(columns.size())) {
+			if (j == 1 && inSel && dark) dc.SetTextForeground(text);
 			if (paint_columns[j])
 				columns[j]->Paint(dc, x, y, curDiag, context);
 			x += columns[j]->Width();

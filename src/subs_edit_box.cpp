@@ -45,6 +45,7 @@
 #include "include/aegisub/hotkey.h"
 #include "initial_line_state.h"
 #include "options.h"
+#include "subtitle_theme.h"
 #include "placeholder_ctrl.h"
 #include "project.h"
 #include "selection_controller.h"
@@ -64,6 +65,7 @@
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/fontenum.h>
+#include <wx/image.h>
 #include <wx/radiobut.h>
 #include <wx/settings.h>
 #include <wx/sizer.h>
@@ -145,6 +147,9 @@ SubsEditBox::SubsEditBox(wxWindow *parent, agi::Context *context)
 	char_count = new wxTextCtrl(this, -1, "0", wxDefaultPosition, wxDefaultSize, wxTE_READONLY | wxTE_CENTER);
 	char_count->SetInitialSize(char_count->GetSizeFromText(wxS("000")));
 	char_count->SetToolTip(_("Number of characters in the longest line of this subtitle."));
+	subtitle_theme::OnChange(this, [this] {
+		if (line) UpdateCharacterCount(line->Text);
+	});
 	top_sizer->Add(char_count, 0, wxALIGN_CENTER, 0);
 
 	// Middle controls
@@ -282,6 +287,26 @@ TimeEdit *SubsEditBox::MakeTimeCtrl(wxString const& tooltip, TimeField field) {
 void SubsEditBox::MakeButton(const char *cmd_name) {
 	cmd::Command *command = cmd::get(cmd_name);
 	wxBitmapButton *btn = new wxBitmapButton(this, -1, command->Icon());
+#ifdef __WXGTK__
+	// The formatting icons use black glyphs on transparent backgrounds.
+	auto set_icon = [btn, command] {
+		auto icon = command->Icon();
+		if (subtitle_theme::Dark()) {
+			auto text = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT);
+			wxVector<wxBitmap> bitmaps;
+			for (int size : {16, 20, 24, 32, 48, 64}) {
+				auto image = icon.GetBitmap(wxSize(size, size)).ConvertToImage();
+				image.Replace(0, 0, 0, text.Red(), text.Green(), text.Blue());
+				bitmaps.push_back(wxBitmap(image));
+				bitmaps.back().SetScaleFactor(size / 16.0);
+			}
+			icon = wxBitmapBundle::FromBitmaps(bitmaps);
+		}
+		btn->SetBitmap(icon);
+	};
+	set_icon();
+	subtitle_theme::OnChange(btn, set_icon);
+#endif
 	tool_tip_bindings.emplace_back(btn, command->StrHelp(), "Subtitle Edit Box", cmd_name);
 
 	middle_right_sizer->Add(btn, wxSizerFlags().Expand());
@@ -641,7 +666,7 @@ void SubsEditBox::UpdateCharacterCount(std::string const& text) {
 	char_count->SetValue(std::to_wstring(length));
 	size_t limit = (size_t)OPT_GET("Subtitle/Character Limit")->GetInt();
 	if (limit && length > limit)
-		char_count->SetBackgroundColour(to_wx(OPT_GET("Colour/Subtitle/Syntax/Background/Error")->GetColor()));
+		char_count->SetBackgroundColour(subtitle_theme::ErrorBackground());
 	else
 		char_count->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
 }

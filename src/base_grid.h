@@ -76,7 +76,7 @@ class BaseGrid final : public wxWindow {
 
 	std::vector<wxRect> text_refresh_rects;
 
-	/// Cached brushes used for row backgrounds
+	/// Cached grid colours and row background brushes
 	struct {
 		wxBrush Default;
 		wxBrush Header;
@@ -85,6 +85,7 @@ class BaseGrid final : public wxWindow {
 		wxBrush Visible;
 		wxBrush SelectedComment;
 		wxBrush LeftCol;
+		wxColour Text, SelectedText, Collision, Lines;
 	} row_colors;
 
 	std::vector<AssDialogue*> index_line_map;  ///< Row number -> dialogue line

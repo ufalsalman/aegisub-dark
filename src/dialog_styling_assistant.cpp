@@ -33,6 +33,7 @@
 #include "persist_location.h"
 #include "project.h"
 #include "selection_controller.h"
+#include "subtitle_theme.h"
 #include "video_controller.h"
 
 #include <wx/checkbox.h>
@@ -146,6 +147,7 @@ DialogStyling::DialogStyling(agi::Context *context)
 	style_list->Bind(wxEVT_LISTBOX, &DialogStyling::OnListClicked, this);
 	style_list->Bind(wxEVT_LISTBOX_DCLICK, &DialogStyling::OnListDoubleClicked, this);
 	style_name->Bind(wxEVT_TEXT, &DialogStyling::OnStyleBoxModified, this);
+	subtitle_theme::OnChange(style_name, [this] { SetStyleError(style_error); });
 
 	OnActiveLineChanged(c->selectionController->GetActiveLine());
 }
@@ -191,13 +193,22 @@ void DialogStyling::OnActivate(wxActivateEvent &) {
 	style_name->SetFocus();
 }
 
+void DialogStyling::SetStyleError(bool error) {
+	style_error = error;
+	auto background = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+	if (error)
+		background = subtitle_theme::Dark() ? subtitle_theme::ErrorBackground() : wxColour(255, 108, 108);
+	style_name->SetBackgroundColour(background);
+	style_name->Refresh();
+}
+
 void DialogStyling::OnStyleBoxModified(wxCommandEvent &) {
 	long from, to;
 	style_name->GetSelection(&from, &to);
 	wxString prefix = style_name->GetValue().Left(from).Lower();
 
 	if (prefix.empty()) {
-		style_name->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+		SetStyleError(false);
 		return;
 	}
 
@@ -208,24 +219,24 @@ void DialogStyling::OnStyleBoxModified(wxCommandEvent &) {
 		if (style.Lower().StartsWith(prefix)) {
 			style_name->ChangeValue(style);
 			style_name->SetSelection(prefix.size(), style.size());
-			style_name->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
-			style_name->Refresh();
+			SetStyleError(false);
 			return;
 		}
 	}
 
-	style_name->SetBackgroundColour(wxColour(255, 108, 108));
-	style_name->Refresh();
+	SetStyleError(true);
 }
 
 void DialogStyling::OnListClicked(wxCommandEvent &evt) {
 	style_name->ChangeValue(style_list->GetString(evt.GetInt()));
+	SetStyleError(false);
 	Commit(false);
 	style_name->SetFocus();
 }
 
 void DialogStyling::OnListDoubleClicked(wxCommandEvent &evt) {
 	style_name->ChangeValue(style_list->GetString(evt.GetInt()));
+	SetStyleError(false);
 	Commit(true);
 	style_name->SetFocus();
 }

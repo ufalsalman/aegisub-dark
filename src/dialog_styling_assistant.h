@@ -42,6 +42,7 @@ class DialogStyling final : public wxDialog {
 	wxListBox *style_list;
 	wxTextCtrl *current_line_text;
 	wxTextCtrl *style_name;
+	bool style_error = false;
 
 	void OnActivate(wxActivateEvent &evt);
 	void OnKeyDown(wxKeyEvent &evt);
@@ -51,6 +52,7 @@ class DialogStyling final : public wxDialog {
 	void OnPlayAudioButton(wxCommandEvent &evt);
 	void OnPlayVideoButton(wxCommandEvent &evt);
 	void OnStyleBoxModified(wxCommandEvent &evt);
+	void SetStyleError(bool error);
 
 	void OnActiveLineChanged(AssDialogue *);
 
