@@ -127,5 +127,7 @@ mksquashfs AppDir app.squashfs -comp zstd -noappend -all-root -no-progress -proc
 cat runtime app.squashfs > "$out/$image"
 chmod +x "$out/$image"
 test "$("$out/$image" --appimage-offset)" = "$(stat -c%s runtime)"
+flatpak=$name-$version-x86_64.flatpak
+bash "$src/packages/linux/flatpak.sh" "$out/$flatpak"
 cd "$out"
-sha256sum "$deb" "$rpm" "$arch" "$image" > SHA256SUMS
+sha256sum "$deb" "$rpm" "$arch" "$image" "$flatpak" > SHA256SUMS

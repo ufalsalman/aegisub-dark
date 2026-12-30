@@ -21,6 +21,27 @@ The AppImage includes GTK 3; run with `--appimage-extract-and-run` without FUSE.
 Use a desktop D-Bus session, X11 or XWayland, system OpenGL, ALSA/PulseAudio
 and optional Hunspell dictionaries. GTK theme availability varies by host.
 
+## Flatpak and GitHub Actions
+
+The fifth output is a standalone Flatpak bundle. `flatpak.sh` repackages the
+same compiled native files under `/app` and uses GNOME Platform 50 for GTK 3.
+The runtime is downloaded separately from Flathub. From the output directory:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub org.gnome.Platform//50
+flatpak install --user --bundle ./aegisub-dark-9978-x86_64.flatpak
+flatpak run io.github.ufalsalman.AegisubDark
+```
+
+Use the filename for your build. The sandbox permits read/write access to
+Documents, Videos and Downloads, X11/XWayland, IPC, GPU and PulseAudio. It
+requests GTK file portals and has no blanket home or network permission.
+This workflow does not submit a source manifest to Flathub.
+
+On GitHub, choose **Actions → Linux packages → Run workflow**. The manual
+job uploads all five packages and `SHA256SUMS` together as one artifact.
+
 Outputs are unsigned. For public redistribution review the bundled library
 notices in `/usr/share/licenses/aegisub-dark` and provide corresponding source
 for dependencies whose licenses require it.

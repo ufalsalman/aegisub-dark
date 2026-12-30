@@ -2,7 +2,7 @@
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends patchelf bzip2 xz-utils
+apt-get install -y --no-install-recommends patchelf bzip2 xz-utils flatpak
 apt-get install -y --no-install-recommends g++-12 gcc-12 make cmake ninja-build pkg-config git ca-certificates curl python3-pip gettext intltool \
  libgtk-3-dev libgl-dev libglu1-mesa-dev libpng-dev libjpeg-dev libtiff-dev libexpat1-dev libsecret-1-dev libnotify-dev \
  libfontconfig1-dev libass-dev libboost-chrono-dev libboost-locale-dev libboost-regex-dev libboost-system-dev libboost-thread-dev \
