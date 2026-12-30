@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+prefix=$(CDPATH='' cd "$(dirname "$0")" && pwd)/usr
+export AEGISUB_DATA_DIR="$prefix/share/aegisub"
+export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export GSETTINGS_SCHEMA_DIR="$prefix/share/glib-2.0/schemas"
+export GDK_PIXBUF_MODULEDIR="$prefix/lib/loaders"
+export GDK_PIXBUF_MODULE_FILE="$(mktemp)"
+trap 'rm -f "$GDK_PIXBUF_MODULE_FILE"' EXIT
+LD_LIBRARY_PATH="$prefix/lib/aegisub-dark" "$prefix/bin/gdk-pixbuf-query-loaders" > "$GDK_PIXBUF_MODULE_FILE"
+"$prefix/bin/aegisub" "$@"
