@@ -15,8 +15,11 @@ review the release before updating the pin in `compile.sh`.
 
 Ubuntu 22.04 provides the glibc 2.35 baseline. Target Debian 12 / Ubuntu
 22.04 or newer, Fedora/openSUSE with compatible system libraries, and Arch.
-Native packages share `/usr/bin/aegisub` and desktop files with upstream and
-conflict with `aegisub`. Use apt, dnf/zypper or pacman -U to resolve dependencies.
+Native packages install `aegisub-dark` alongside `aegisub` or `aegisub-wxqt`.
+Run `aegisub-dark` or select **Aegisub Dark**. Automation and translations live
+under `/usr/share/aegisub-dark`; the default profile (including cache and logs)
+is `$XDG_CONFIG_HOME/aegisub-dark` or `~/.config/aegisub-dark`. Existing
+profiles are left untouched. Use apt, dnf/zypper or pacman -U to install.
 The AppImage includes GTK 3; run with `--appimage-extract-and-run` without FUSE.
 Use a desktop D-Bus session, X11 or XWayland, system OpenGL, ALSA/PulseAudio
 and optional Hunspell dictionaries. GTK theme availability varies by host.

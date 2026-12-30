@@ -7,7 +7,7 @@ old=org.aegisub.Aegisub
 runtime=50
 rm -rf flatpak-app flatpak-repo
 mkdir -p flatpak-app/var
-cp -a native/usr flatpak-app/files
+cp -a portable/usr flatpak-app/files
 share=flatpak-app/files/share
 mv "$share/locale" "$share/aegisub/"
 for file in "$share"/{applications,metainfo,icons/hicolor/*/apps}/"$old".*; do
