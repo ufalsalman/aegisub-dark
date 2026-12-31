@@ -6,6 +6,10 @@ From a full Git checkout on an x86-64 Linux host with Docker, run:
 JOBS=4 ./packages/linux/build.sh
 ```
 
+The terminal and GitHub Actions job summary show the build status and total
+elapsed time (`HH:MM:SS`), including Docker startup, dependency installation,
+compilation and packaging. Separate CI verification and upload steps are excluded.
+
 The default output is `../build` relative to the repository. Set `OUT` to
 an absolute directory to change it. Run `sha256sum -c SHA256SUMS` there.
 Docker builds as root. Use a fresh output directory when changing compiler
